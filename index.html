@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' 'unsafe-inline' https://telegram.org; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-M/nctWYSa/1PC2BlUwUbCkZQFxCf7mTTz3TZ1O+X24Q=' 'sha256-endHTzloH4nyhdy+V9B0/J3Eb9yNhDSvIuYX5oACY7A=' 'sha256-Hmx/CGg2PVyf80P12kDcLDTpP6Y8R5GPmiMCCQKoQ2k=' https://telegram.org/js/telegram-web-app.js; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Недвижимость</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -1075,7 +1075,7 @@ function render() {
     <div class="card ${animate ? 'in' : ''}" style="--d:${Math.min(i, 8) * 55}ms" data-id="${p.id}">
       <div class="photo ${p.photos ? 'has' : ''}" style="background:linear-gradient(135deg,${p.color[0]},${p.color[1]})">
         ${ic(p.icon, 'big')}
-        ${p.photos ? `<img class="pimg" src="${p.photos[0]}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}
+        ${p.photos ? `<img class="pimg" src="${p.photos[0]}" alt="" loading="lazy" decoding="async" data-image-error="remove">` : ''}
         ${badges(p)}
         <button class="fav ${state.favs.has(p.id) ? 'on' : ''}" data-fav="${p.id}" aria-label="favorite">${ic('heart')}</button>
       </div>
@@ -1355,7 +1355,7 @@ function timeHtml(p) {                               // в окне дома
 }
 function myHtml() {
   const rows = myHouses().map(p => {
-    const th = p.photos ? `<img class="th" src="${p.photos[0]}" alt="" onerror="this.remove()">`
+    const th = p.photos ? `<img class="th" src="${p.photos[0]}" alt="" data-image-error="remove">`
       : `<div class="th" style="background:linear-gradient(135deg,${p.color[0]},${p.color[1]})">${ic(p.icon)}</div>`;
     return `<div class="mine" data-id="${p.id}">${th}<div class="mb"><div class="mt">${esc(p.title[lang])}</div>` +
       `<span class="role ${myRole(p)}">${t('role_' + myRole(p))}</span><div class="lf">${leftHtml(p)}</div></div></div>`;
@@ -1406,7 +1406,7 @@ function openDetail(id, keepOpen) {
     <div class="photo ${p.photos ? 'has' : ''}" style="background:linear-gradient(135deg,${p.color[0]},${p.color[1]})">
       ${ic(p.icon, 'big')}
       ${p.photos ? `<div class="slides" id="slides">${p.photos.map(src =>
-          `<img class="pimg" src="${src}" alt="" decoding="async" onerror="this.remove()">`).join('')}</div>` : ''}
+          `<img class="pimg" src="${src}" alt="" decoding="async" data-image-error="remove">`).join('')}</div>` : ''}
       ${p.photos && p.photos.length > 1 ? `<div class="dots" id="dots">${p.photos.map((_, i) =>
           `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}
       ${badges(p)}
@@ -2070,7 +2070,7 @@ const reqLog = () => ldJSON('reqLog', []);
 const logRequest = payload => { const l = reqLog(); l.unshift({ ...payload, ts: Date.now(), status: 'pending' }); sv('reqLog', l.slice(0, 200)); };
 
 const admThumb = p => p.photos && p.photos[0]
-  ? `<img class="th" src="${esc(p.photos[0])}" alt="" onerror="this.remove()">`
+  ? `<img class="th" src="${esc(p.photos[0])}" alt="" data-image-error="remove">`
   : `<div class="th" style="background:linear-gradient(135deg,${p.color[0]},${p.color[1]})">${ic(p.icon)}</div>`;
 
 function admOpen() { adm.view = 'list'; adm.armed = ''; admRender(); $('admSheet').scrollTop = 0; $('admOverlay').classList.add('open'); if (tg) tg.BackButton.show(); }
@@ -2185,7 +2185,7 @@ function admCompress(file) {
 }
 function admPhotosHtml() {
   return `<div class="adm-photos">` + adm.photos.map((src, i) =>
-    `<div class="adm-ph"><img src="${esc(src)}" alt="" onerror="this.style.opacity=.15">` +
+    `<div class="adm-ph"><img src="${esc(src)}" alt="" data-image-error="fade">` +
     `<button type="button" class="x" data-phdel="${i}" aria-label="delete">${ic('x')}</button>` +
     (i === 0 ? `<span class="mk main">${am('phMain')}</span>` : `<button type="button" class="mk" data-phmain="${i}">${am('phSet')}</button>`) +
     `</div>`).join('') +
@@ -2984,6 +2984,12 @@ setTimeout(checkNotify, 2200);
   });
 })();
 </script>
-<script>DB.boot();</script>
+<script>document.addEventListener('error', event => {
+  const image = event.target;
+  if (!(image instanceof HTMLImageElement)) return;
+  if (image.dataset.imageError === 'remove') image.remove();
+  if (image.dataset.imageError === 'fade') image.style.opacity = '.15';
+}, true);
+DB.boot();</script>
 </body>
 </html>
